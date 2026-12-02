@@ -3,159 +3,159 @@
   "schema": "USERM-ETF-SPY-v1",
   "source": "Yahoo Finance via yfinance",
   "source_path_type": "public network",
-  "generated_utc": "2026-12-02T01:33:56.861765+00:00",
+  "generated_utc": "2026-12-02T21:35:53.829472+00:00",
   "adjustment": "Yahoo split-adjusted OHLC multiplied by (Adj Close / Close) normalized to most recent eligible session; dividends included; volume as reported",
   "rrg_benchmark": "SPY",
   "universe": "20 target ETFs; SPY benchmark only",
   "eod_buffer_minutes": 20,
-  "last_safe_nyse_session": "2026-12-01",
-  "published_last_complete_21_session": "2026-12-01",
+  "last_safe_nyse_session": "2026-12-02",
+  "published_last_complete_21_session": "2026-12-02",
   "etfs": {
-    "rows": 33342,
+    "rows": 33362,
     "symbols_found": 20,
     "symbols_requested": 20,
     "invalid_rows": 0,
     "partition_rows": {
       "TRAIN": 28742,
-      "OOS": 4600
+      "OOS": 4620
     },
     "min_date": "2020-01-02",
-    "max_date": "2026-12-01",
+    "max_date": "2026-12-02",
     "latest_by_symbol": {
-      "BAI.P": "2026-12-01",
-      "BOTZ.O": "2026-12-01",
-      "CIBR.O": "2026-12-01",
-      "DTCR.O": "2026-12-01",
-      "GRID.O": "2026-12-01",
-      "IGV.B": "2026-12-01",
-      "QTUM.O": "2026-12-01",
-      "SKYY.O": "2026-12-01",
-      "SMH.O": "2026-12-01",
-      "VGT.P": "2026-12-01",
-      "VNQ.P": "2026-12-01",
-      "XLB.P": "2026-12-01",
-      "XLC.P": "2026-12-01",
-      "XLE.P": "2026-12-01",
-      "XLF.P": "2026-12-01",
-      "XLI.P": "2026-12-01",
-      "XLP.P": "2026-12-01",
-      "XLU.P": "2026-12-01",
-      "XLV.P": "2026-12-01",
-      "XLY.P": "2026-12-01"
+      "BAI.P": "2026-12-02",
+      "BOTZ.O": "2026-12-02",
+      "CIBR.O": "2026-12-02",
+      "DTCR.O": "2026-12-02",
+      "GRID.O": "2026-12-02",
+      "IGV.B": "2026-12-02",
+      "QTUM.O": "2026-12-02",
+      "SKYY.O": "2026-12-02",
+      "SMH.O": "2026-12-02",
+      "VGT.P": "2026-12-02",
+      "VNQ.P": "2026-12-02",
+      "XLB.P": "2026-12-02",
+      "XLC.P": "2026-12-02",
+      "XLE.P": "2026-12-02",
+      "XLF.P": "2026-12-02",
+      "XLI.P": "2026-12-02",
+      "XLP.P": "2026-12-02",
+      "XLU.P": "2026-12-02",
+      "XLV.P": "2026-12-02",
+      "XLY.P": "2026-12-02"
     }
   },
   "spy": {
     "symbol": "SPY.P",
-    "rows": 1738,
+    "rows": 1739,
     "invalid_rows": 0,
     "min_date": "2020-01-02",
-    "max_date": "2026-12-01"
+    "max_date": "2026-12-02"
   },
   "overlap_audit_previous_snapshot": {
     "BAI": {
-      "common_rows": 528,
+      "common_rows": 529,
       "median_abs_daily_return_diff_bp": 0.0,
-      "max_abs_daily_return_diff_bp": 0.0
+      "max_abs_daily_return_diff_bp": 176.1367
     },
     "BOTZ": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0006,
-      "max_abs_daily_return_diff_bp": 0.0044
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0,
+      "max_abs_daily_return_diff_bp": 19.2308
     },
     "CIBR": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0091
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0009,
+      "max_abs_daily_return_diff_bp": 109.6836
     },
     "DTCR": {
-      "common_rows": 1528,
-      "median_abs_daily_return_diff_bp": 0.0,
-      "max_abs_daily_return_diff_bp": 0.0047
+      "common_rows": 1529,
+      "median_abs_daily_return_diff_bp": 0.0006,
+      "max_abs_daily_return_diff_bp": 238.9602
     },
     "GRID": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.0009,
-      "max_abs_daily_return_diff_bp": 0.0071
-    },
-    "IGV": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0,
-      "max_abs_daily_return_diff_bp": 0.0032
-    },
-    "QTUM": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0009,
-      "max_abs_daily_return_diff_bp": 0.0088
-    },
-    "SKYY": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0,
-      "max_abs_daily_return_diff_bp": 0.0057
-    },
-    "SMH": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0,
-      "max_abs_daily_return_diff_bp": 0.0046
-    },
-    "VGT": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.001,
       "max_abs_daily_return_diff_bp": 0.0082
     },
-    "VNQ": {
-      "common_rows": 1737,
+    "IGV": {
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0,
+      "max_abs_daily_return_diff_bp": 28.2129
+    },
+    "QTUM": {
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0009,
+      "max_abs_daily_return_diff_bp": 58.3822
+    },
+    "SKYY": {
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0,
+      "max_abs_daily_return_diff_bp": 0.006
+    },
+    "SMH": {
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0,
+      "max_abs_daily_return_diff_bp": 47.4179
+    },
+    "VGT": {
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0079
+      "max_abs_daily_return_diff_bp": 21.6821
+    },
+    "VNQ": {
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.001,
+      "max_abs_daily_return_diff_bp": 13.663
     },
     "XLB": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0089
+      "max_abs_daily_return_diff_bp": 15.4322
     },
     "XLC": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0094
+      "max_abs_daily_return_diff_bp": 6.4067
     },
     "XLE": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0096
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0009,
+      "max_abs_daily_return_diff_bp": 29.3957
     },
     "XLF": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0097
+      "max_abs_daily_return_diff_bp": 8.792
     },
     "XLI": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0009,
-      "max_abs_daily_return_diff_bp": 0.0092
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.001,
+      "max_abs_daily_return_diff_bp": 0.0068
     },
     "XLP": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.0011,
-      "max_abs_daily_return_diff_bp": 0.0092
+      "max_abs_daily_return_diff_bp": 9.8677
     },
     "XLU": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0079
+      "max_abs_daily_return_diff_bp": 9.1829
     },
     "XLV": {
-      "common_rows": 1737,
+      "common_rows": 1738,
       "median_abs_daily_return_diff_bp": 0.0011,
-      "max_abs_daily_return_diff_bp": 0.0071
+      "max_abs_daily_return_diff_bp": 27.8236
     },
     "XLY": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.001,
-      "max_abs_daily_return_diff_bp": 0.0097
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.0009,
+      "max_abs_daily_return_diff_bp": 17.4581
     },
     "SPY": {
-      "common_rows": 1737,
-      "median_abs_daily_return_diff_bp": 0.0009,
-      "max_abs_daily_return_diff_bp": 0.0074
+      "common_rows": 1738,
+      "median_abs_daily_return_diff_bp": 0.001,
+      "max_abs_daily_return_diff_bp": 2.0737
     }
   },
   "previous_source": "Yahoo Finance via yfinance",
@@ -250,7 +250,7 @@
     "Vendor adjustment/volume and past signals can differ from CPS2; research use and redistribution subject to data rights."
   ],
   "sha256": {
-    "etf_prices.csv.gz": "13e776b92330a697fabb5032d2aeee00c16607f7b890b6c8250574a8b2a365b8",
-    "spy_prices.csv.gz": "f57fe3734adc94a54acbed3ee8e34c7c8f63cc06498363e2d558a567b6533b8e"
+    "etf_prices.csv.gz": "967c2045172b513f660f9d83f47781c7041986b10592fba2d3ff1a0be3cbbe73",
+    "spy_prices.csv.gz": "70fafc4f56a98d2aca5bc289353cd43a54f4e69f16593aacc366de26f8d59d31"
   }
 }
