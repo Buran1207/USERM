@@ -1,0 +1,75 @@
+name: USERM S&P500 stock EOD
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'bootstrap = initial history; daily = incremental'
+        required: true
+        default: 'bootstrap'
+        type: choice
+        options:
+          - bootstrap
+          - daily
+  schedule:
+    # UTC Mon-Fri -> China +8h next day. US market close: 04:00 DST / 05:00 standard.
+    - cron: '31 20 * * 1-5'
+    - cron: '29,49 21 * * 1-5'
+    - cron: '17 22 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: userm-stock-refresh
+  cancel-in-progress: false
+jobs:
+  stock-refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      USERM_DATA_AUTHORIZED: ${{ vars.USERM_DATA_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm data-usage/redistribution rights
+        run: |
+          if [ "$USERM_DATA_AUTHORIZED" != yes ]; then
+            echo '::error::Confirm appropriate Yahoo commercial-use / redistribution rights before use.'
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-update.txt
+      - run: python -m pip install -r requirements-update.txt
+      - name: Validate Python syntax (no tracked pyc writes)
+        run: |
+          python -c "import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(encoding='utf-8')) for p in ['app.py','userm/stock_rotation.py','userm/stock_app.py','scripts/refresh_stocks.py']]"
+      - name: Run stock rotation regression tests
+        run: |
+          python -m pip install 'pytest>=8,<10'
+          python -m pytest -q tests/test_sp500.py
+      - name: Refresh S&P500 quotes, market cap and membership
+        shell: bash
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
+        run: |
+          mode="${REQUESTED_MODE:-daily}"
+          python scripts/refresh_stocks.py --mode "$mode"
+      - name: Commit stock data only (ETF files untouched)
+        run: |
+          git add data/stocks
+          if git diff --cached --quiet; then
+            echo 'No stock data changes.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'data: SP500 Yahoo EOD market snapshot'
+          # Rebase if an ETF updater committed while the stock job was running.
+          for n in 1 2 3 4; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            sleep 8
+          done
+          echo '::error::Cannot push stock data; no force push used.'
+          exit 1

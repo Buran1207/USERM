@@ -1,0 +1,26 @@
+{
+  "project": "USERM V2.0 S&P500 Stock Rotation",
+  "basis": "Buran1207/USERM main, audited 2026-12-04",
+  "core_etf_files_unchanged": [
+    "userm/rrg.py",
+    "userm/signals.py",
+    "userm/data.py",
+    "userm/ui.py",
+    "scripts/refresh_public.py"
+  ],
+  "source_market_data": "Yahoo Finance / yfinance only",
+  "offline_tests_passed": 36,
+  "files": {
+    "app.py": "26f9d3838a847da37da15a983d36a0534d2097e9f8c5240729f191bb82315fa9",
+    "userm/stock_rotation.py": "4f96c6ae8c6d3ef19fb9b976e5319f0c650040634f58de09c68369431fe66fa7",
+    "userm/stock_app.py": "2408c1ba38b72147e46a27a90c8cc684cebf40cf7fb1e45646cd5fc4349d7ce3",
+    "scripts/refresh_stocks.py": "6f6184dd5a9ead935c115f8ac4b9b3ee2229ec97798f3a5c1c9a606a1d2e243f",
+    ".github/workflows/update-stocks.yml": "a4e7eb8b4df90fcc97a95bebb12b94acf6076f0141479bd5bbe9ca0f998223f5",
+    "requirements.txt": "1ae581d35ec68fdea63c4db154add2cea6eb7d0442ed1aed19324b739b99e7d7",
+    "requirements-update.txt": "7e440cf6762812f9c39f7568a1db47263ccace5c4e046b567fd9d1459b306a99",
+    "tests/test_sp500.py": "03031755afc17b85351da437b161b369b4ccdeeda44b713a98b45127efbbdeb8",
+    "data/stocks/README.md": "9bd1ef74d329a1b618e1667706e5f60f105867f9d1c8b679b9a24ef25b8ee198",
+    "INSTALL_SP500.md": "335c2e7480757c993d904b579ac1915808defaba3074d7e536e75a53aa9a93f6",
+    "INSTALL_TO_USERM.ps1": "34b404a8354c2f9bf3383288b90faecfea1aefdd61a83f96a7d7214fa211cbab"
+  }
+}
