@@ -1,0 +1,5 @@
+{
+  "source": "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv",
+  "fetched_utc": "2026-12-04T08:09:30.336210+00:00",
+  "note": "Wikipedia-derived active roster, not historical PIT membership"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "USERM-SP500-ROTATION-v2",
+  "quote_source": "Yahoo Finance via yfinance",
+  "composition_source": "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv",
+  "updated_utc": "2026-12-04T08:11:26.792606+00:00",
+  "latest_session": "2026-12-03",
+  "mode": "bootstrap",
+  "universe_count": 503,
+  "fresh_symbols": 502,
+  "stale_or_missing_symbols": [
+    "TECH"
+  ],
+  "failed_downloads": [
+    "TECH"
+  ],
+  "active_symbols_with_history": 503,
+  "price_rows": 856587,
+  "first_date": "2020-01-02",
+  "cap_symbols_with_observations": 0,
+  "cap_queries_returned": 0,
+  "historical_universe_pit": false,
+  "historical_cap_prior_to_first_snapshot": false,
+  "warnings": [
+    "Current constituent roster is not point-in-time history.",
+    "Market-cap snapshots are observed, sparse and cannot be backfilled from current values.",
+    "Missing prices remain missing; stale stocks excluded from current RRG and ranks.",
+    "Yahoo Finance data rights must be checked for fund/commercial use or redistribution."
+  ]
+}
