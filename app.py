@@ -1,4 +1,4 @@
-"""USERM V2.0 — existing ETF rotation and optional S&P500 stock rotation.
+"""USERM V2.1 — existing ETF rotation and trajectory-first S&P500 rotation.
 
 RRG-style 10/30/9 SMA is a transparent approximation, NOT licensed JdK.
 All data are offline EOD. ETF algorithms are preserved; no ML or trading engine.
@@ -18,14 +18,14 @@ from userm.rrg import (RRG_SMA, RRG_LEGACY, METHOD_LABELS,
 from userm.signals import calculate_etf_signals, latest_table, window_series
 from userm.ui import CSS, tt, fmt_pct, figstyle, rotation_map, price_chart, table_download
 
-st.set_page_config(page_title='USERM | ETF & S&P500 Rotation', page_icon='📈',
+st.set_page_config(page_title='USERM | ETF / S&P500 Rotation', page_icon='📈',
                    layout='wide', initial_sidebar_state='expanded')
 st.markdown(CSS, unsafe_allow_html=True)
 
 # Only the market-mode switch is shared. ETF legacy code remains unchanged below.
-market_mode = st.sidebar.radio('研究范围 / Universe', ['ETF', 'S&P 500 个股'],
+market_mode = st.sidebar.radio('研究范围 / Universe', ['ETF', 'S&P500'],
                                horizontal=True, index=0, key='userm_universe')
-if market_mode == 'S&P 500 个股':
+if market_mode == 'S&P500':
     from userm.stock_app import render
     render()
     st.stop()

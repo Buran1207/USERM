@@ -16,10 +16,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Git pull failed; no files copied.' }
 $paths = @(
   'app.py',
   'userm/stock_rotation.py', 'userm/stock_app.py',
+  'userm/trajectory.py', 'userm/trajectory_charts.py',
   'scripts/refresh_stocks.py',
   '.github/workflows/update-stocks.yml',
   'requirements.txt','requirements-update.txt',
-  'tests/test_sp500.py',
+  'tests/test_sp500.py', 'tests/test_trajectory.py',
+  'README_TRAJECTORY_V21.md',
   'data/stocks/README.md'
 )
 foreach ($rel in $paths) {

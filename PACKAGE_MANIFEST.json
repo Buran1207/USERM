@@ -1,26 +1,36 @@
 {
-  "project": "USERM V2.0 S&P500 Stock Rotation",
-  "basis": "Buran1207/USERM main, audited 2026-12-04",
-  "core_etf_files_unchanged": [
+  "project": "USERM V2.1 — ETF / S&P500 Trajectory-First Rotation",
+  "base_repository": "https://github.com/Buran1207/USERM",
+  "development_date": "2026-12-04",
+  "data_provider": "Yahoo Finance via yfinance only for market-data",
+  "new_modes": [
+    "轨迹机会扫描",
+    "行业轨迹矩阵",
+    "全市场轨迹回放"
+  ],
+  "unchanged_core_modules": [
     "userm/rrg.py",
     "userm/signals.py",
     "userm/data.py",
     "userm/ui.py",
     "scripts/refresh_public.py"
   ],
-  "source_market_data": "Yahoo Finance / yfinance only",
-  "offline_tests_passed": 36,
+  "status": "42 offline tests passed on existing V1.5 core + updated S&P500 modules; live Yahoo/bootstrap/Streamlit not verified",
   "files": {
-    "app.py": "26f9d3838a847da37da15a983d36a0534d2097e9f8c5240729f191bb82315fa9",
+    "app.py": "5d321908694cdce82d6e263081eab9a744173e8f03c128c9226a987691038868",
     "userm/stock_rotation.py": "4f96c6ae8c6d3ef19fb9b976e5319f0c650040634f58de09c68369431fe66fa7",
-    "userm/stock_app.py": "2408c1ba38b72147e46a27a90c8cc684cebf40cf7fb1e45646cd5fc4349d7ce3",
+    "userm/stock_app.py": "d4db5b6a1173a4894a94fd8d4fae62241288f4cd077c1313cb0b02bc5f6c84b2",
+    "userm/trajectory.py": "08bb704222fdeb72786ec436529b2d08037600ce109752e847fb8b1e329961dd",
+    "userm/trajectory_charts.py": "64771d3b0ded74c15c37491a9f52951a0b627680fa9d6fabf7d710121429e943",
     "scripts/refresh_stocks.py": "6f6184dd5a9ead935c115f8ac4b9b3ee2229ec97798f3a5c1c9a606a1d2e243f",
-    ".github/workflows/update-stocks.yml": "a4e7eb8b4df90fcc97a95bebb12b94acf6076f0141479bd5bbe9ca0f998223f5",
+    ".github/workflows/update-stocks.yml": "da0c820a87878f133717e97fae574f46330e949a3e0053260630140c86a993e8",
     "requirements.txt": "1ae581d35ec68fdea63c4db154add2cea6eb7d0442ed1aed19324b739b99e7d7",
     "requirements-update.txt": "7e440cf6762812f9c39f7568a1db47263ccace5c4e046b567fd9d1459b306a99",
     "tests/test_sp500.py": "03031755afc17b85351da437b161b369b4ccdeeda44b713a98b45127efbbdeb8",
-    "data/stocks/README.md": "9bd1ef74d329a1b618e1667706e5f60f105867f9d1c8b679b9a24ef25b8ee198",
-    "INSTALL_SP500.md": "335c2e7480757c993d904b579ac1915808defaba3074d7e536e75a53aa9a93f6",
-    "INSTALL_TO_USERM.ps1": "34b404a8354c2f9bf3383288b90faecfea1aefdd61a83f96a7d7214fa211cbab"
+    "tests/test_trajectory.py": "ffec2cca748bc9a895b6605870ae6a55872c1c75b4e56f304092ff2c0043581a",
+    "data/stocks/README.md": "f7e9e3dba9a6bff34522bb0b9bf11ef6b70e99ec6d97fba54afd93396c1db477",
+    "INSTALL_SP500.md": "c807679f9d4932aebf1deb9bd8f40706917f424370bf0ff2dd8d6cf9a5ef7a21",
+    "INSTALL_TO_USERM.ps1": "4ab7fc67de9ec67bb923b0c88865b807a0b788d45a0cc7c3a01507e8aecf7c3f",
+    "README_TRAJECTORY_V21.md": "dfe0c478442e6bebcde908fe219d9c189192a116fc4ab51e2edb8b1b2c6034b2"
   }
 }

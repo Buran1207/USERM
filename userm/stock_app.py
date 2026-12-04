@@ -1,22 +1,29 @@
-"""Stock rotation UI. Called only when S&P 500 mode is selected in app.py."""
+"""S&P500 trajectory-first Streamlit workspace; ETF workspace remains untouched.
+
+Investment workflow: detect trajectories across all valid constituents ->
+visualise paths -> inspect discovered names. No preselected stock is needed.
+"""
 from __future__ import annotations
-import numpy as np
+
 import pandas as pd
 import plotly.graph_objects as go
-import plotly.express as px
 import streamlit as st
+
 from .benchmarks import load_spy
 from .rrg import RRG_SMA, RRG_LEGACY, METHOD_LABELS
 from .signals import window_series
 from .stock_rotation import (STOCKS, load_universe, load_stock_bars, load_caps,
                              load_stock_manifest, stock_signals, snapshot, filter_snapshot)
-from .ui import figstyle, fmt_pct
+from .trajectory import (PATTERN_ORDER, POSITIVE_PATTERNS, PATTERN_EXPLANATIONS,
+                         trajectory_metrics, prioritized)
+from .trajectory_charts import (trajectory_chart, matrix_chart, replay_chart,
+                                COLORS)
+from .ui import figstyle
 from .config import DATA
 from scripts.refresh_data import last_safe_session
 
-COLORS={'LEADING':'#21845f','IMPROVING':'#2767d0',
-        'WEAKENING':'#ca9327','LAGGING':'#df4039'}
 QUADRANTS=['LEADING','IMPROVING','WEAKENING','LAGGING']
+MODES=['轨迹机会扫描','行业轨迹矩阵','全市场轨迹回放']
 
 
 @st.cache_data(show_spinner=False)
@@ -25,204 +32,220 @@ def prepared(version, method):
     bars=load_stock_bars()
     caps=load_caps()
     spy=load_spy()
-    if spy is None:return universe,bars,caps,None,pd.DataFrame()
+    if spy is None:
+        return universe,bars,caps,None,pd.DataFrame()
     signals=stock_signals(bars,universe,spy,method)
     return universe,bars,caps,spy,signals
 
 
-def map_chart(current: pd.DataFrame, signals: pd.DataFrame, asof,
-              focus: list[str], tail: int, draw_all=True):
-    fig=go.Figure()
-    active=current[current['fresh']].dropna(subset=['rs_ratio','rs_momentum']).copy()
-    # Fixed 100-centred quadrants, dynamically framed for legibility.
-    colors={'IMPROVING':'rgba(64,90,213,.11)','LEADING':'rgba(69,167,92,.11)',
-            'LAGGING':'rgba(242,87,89,.10)','WEAKENING':'rgba(235,188,72,.12)'}
-    if active.empty: return figstyle(fig,640)
-    # Robust range: central 99% scatter, users can zoom to outliers.
-    valsx=active.rs_ratio.replace([np.inf,-np.inf],np.nan).dropna()
-    valsy=active.rs_momentum.replace([np.inf,-np.inf],np.nan).dropna()
-    xmin=min(98.5,float(valsx.quantile(.005))-.25)
-    xmax=max(101.5,float(valsx.quantile(.995))+.25)
-    ymin=min(99.25,float(valsy.quantile(.005))-.1)
-    ymax=max(100.75,float(valsy.quantile(.995))+.1)
-    if focus:
-        chosen=active[active.ticker.isin(focus)]
-        if not chosen.empty:
-            xmin=min(xmin,float(chosen.rs_ratio.min())-.1)
-            xmax=max(xmax,float(chosen.rs_ratio.max())+.1)
-            ymin=min(ymin,float(chosen.rs_momentum.min())-.1)
-            ymax=max(ymax,float(chosen.rs_momentum.max())+.1)
-    for q,box in [('IMPROVING',(xmin,100,100,ymax)),('LEADING',(100,xmax,100,ymax)),
-                  ('LAGGING',(xmin,100,ymin,100)),('WEAKENING',(100,xmax,ymin,100))]:
-        x0,x1,y0,y1=box
-        fig.add_shape(type='rect',x0=x0,x1=x1,y0=y0,y1=y1,
-                      fillcolor=colors[q],line_width=0,layer='below')
-    fig.add_vline(x=100,line_color='#273746',line_width=1.3)
-    fig.add_hline(y=100,line_color='#273746',line_width=1.3)
-    if draw_all:
-        for q in QUADRANTS:
-            d=active[(active.quadrant==q) & (~active.ticker.isin(focus))]
-            if d.empty:continue
-            custom=np.column_stack([
-                d.ticker.astype(str).to_numpy(),d.name.fillna('').astype(str).to_numpy(),
-                d.sector.fillna('').astype(str).to_numpy(),
-                d.market_cap.map(lambda x:f'${x/1e9:,.1f}bn' if pd.notna(x) else 'N/A').to_numpy(),
-                d.ret_window.map(fmt_pct).to_numpy(),
-                d.rotation_rank.map(lambda x:f'{x:.0f}' if pd.notna(x) else 'N/A').to_numpy(),
-            ])
-            fig.add_trace(go.Scattergl(
-                x=d.rs_ratio,y=d.rs_momentum,mode='markers',name=f'{q} ({len(d)})',
-                customdata=custom,marker=dict(size=7,color=COLORS[q],opacity=.53),
-                hovertemplate='<b>%{customdata[0]} %{customdata[1]}</b><br>'
-                    'Sector %{customdata[2]}<br>Cap %{customdata[3]}<br>'
-                    'Window return %{customdata[4]} | Sector rank %{customdata[5]}<br>'
-                    'X %{x:.3f} / Y %{y:.3f}<extra></extra>'))
-    for ticker in focus[:20]:
-        row=active[active.ticker==ticker]
-        if row.empty:continue
-        rr=row.iloc[0]
-        s=signals[(signals.ticker==ticker)&(signals.date<=pd.Timestamp(asof))].tail(tail+1)
-        s=s.dropna(subset=['rs_ratio','rs_momentum'])
-        if len(s)>1:
-            fig.add_trace(go.Scatter(x=s.rs_ratio,y=s.rs_momentum,
-                mode='lines+markers',name=f'{ticker} trail',showlegend=False,
-                line=dict(color=COLORS.get(rr.quadrant,'#444'),width=2.2),
-                marker=dict(size=4),customdata=s.date.dt.strftime('%Y-%m-%d'),
-                hovertemplate=f'{ticker} '+'%{customdata}<br>X %{x:.3f}, Y %{y:.3f}<extra></extra>'))
-        fig.add_trace(go.Scatter(x=[rr.rs_ratio],y=[rr.rs_momentum],mode='markers+text',
-            name=ticker,text=[ticker],textposition='top right',showlegend=False,
-            marker=dict(size=14,color=COLORS.get(rr.quadrant,'#555'),line=dict(color='white',width=2)),
-            hovertemplate=f'<b>{ticker}</b> X %{{x:.3f}} / Y %{{y:.3f}}<extra></extra>'))
-    fig.update_xaxes(range=[xmin,xmax],title='SPY-relative RS-Ratio (100 neutral)')
-    fig.update_yaxes(range=[ymin,ymax],title='SPY-relative RS-Momentum (100 neutral)')
-    fig.update_layout(uirevision='stock-rrg',dragmode='zoom',legend=dict(orientation='h'))
-    return figstyle(fig,670)
+def _detail(signals, selected, asof, calendar, period, snap):
+    if not selected:
+        st.caption('从地图轨迹或自动识别结果中选出代码后，这里展示详细研究图。')
+        return
+    st.subheader('轨迹发现后的详情研究')
+    for code in selected[:5]:
+        s=snap[snap.ticker==code]
+        if s.empty:continue
+        r=s.iloc[0]
+        st.markdown(f'**{code} · {r.get("name","")}** · {r.get("sector","")} · '
+                    f'{r.get("trajectory_type","其他轨迹")}')
+        history=window_series(signals,code,asof,calendar,period)
+        if history.empty:continue
+        chart=go.Figure()
+        chart.add_trace(go.Scatter(x=history.date,y=history.close,name='前复权收盘价',
+                                   line=dict(color='#285579',width=2)))
+        for n,color in [(20,'#c58a44'),(50,'#8c1d28')]:
+            col=f'ma_{n}'
+            if col in history:
+                chart.add_trace(go.Scatter(x=history.date,y=history[col],name=f'MA{n}',
+                                            line=dict(color=color,width=1.2)))
+        st.plotly_chart(figstyle(chart,320),use_container_width=True)
+        d1,d2,d3=st.columns(3)
+        d1.metric(f'{period}日绝对收益',f'{r.ret_window:+.2%}' if pd.notna(r.ret_window) else '—')
+        d2.metric(f'{period}日行业超额',f'{r.rel_window:+.2%}' if pd.notna(r.rel_window) else '—')
+        d3.metric('行业内排名',f'{int(r.rotation_rank)}' if pd.notna(r.rotation_rank) else '—')
 
 
-def _details(signals, tickers, asof, calendar, period):
-    if not tickers:return
-    st.subheader('重点股票价格及相对收益')
-    for t in tickers[:5]:
-        w=window_series(signals,t,asof,calendar,period)
-        if w.empty:continue
-        fig=go.Figure()
-        fig.add_trace(go.Scatter(x=w.date,y=w.close,name=f'{t} adjusted close',line=dict(color='#244a70')))
-        for days,color in [(20,'#c58a44'),(50,'#8c1d28')]:
-            c=f'ma_{days}'
-            if c in w: fig.add_trace(go.Scatter(x=w.date,y=w[c],name=c.upper(),line=dict(color=color)))
-        fig.update_layout(title=f'{t} | Adjusted close, MA20/MA50')
-        st.plotly_chart(figstyle(fig,340),use_container_width=True)
+def _table(frame, asof):
+    if frame.empty:
+        st.info('当前筛选条件下没有符合要求的轨迹。可以扩大市值区间或增加轨迹类型。')
+        return
+    cols=['ticker','name','sector','trajectory_type','start_quadrant','end_quadrant',
+          'dx5','dy5','up_right_days','market_cap','cap_asof','ret_window',
+          'rel_window','rotation_rank','rs_ratio','rs_momentum']
+    shown=frame[[k for k in cols if k in frame]].copy()
+    shown=shown.rename(columns={'ticker':'代码','name':'公司','sector':'GICS行业',
+      'trajectory_type':'轨迹形态','start_quadrant':'5日前象限','end_quadrant':'当前象限',
+      'dx5':'5日ΔX','dy5':'5日ΔY','up_right_days':'5日右上推进天数',
+      'market_cap':'市值（十亿美元）','cap_asof':'市值观察日',
+      'ret_window':'观察期绝对收益','rel_window':'观察期行业超额',
+      'rotation_rank':'行业排名','rs_ratio':'RRG X','rs_momentum':'RRG Y'})
+    if '市值（十亿美元）' in shown:
+        shown['市值（十亿美元）']=shown['市值（十亿美元）']/1e9
+    for k in ['5日ΔX','5日ΔY','RRG X','RRG Y']:
+        if k in shown:shown[k]=shown[k].round(3)
+    for k in ['观察期绝对收益','观察期行业超额']:
+        if k in shown:shown[k]=shown[k].map(lambda v:f'{v:+.2%}' if pd.notna(v) else '—')
+    st.dataframe(shown,use_container_width=True,hide_index=True,height=410)
+    st.download_button('下载轨迹发现结果 CSV',shown.to_csv(index=False).encode('utf-8-sig'),
+        file_name=f'USERM_SP500_TRAJECTORIES_{asof.date()}.csv',mime='text/csv')
+
+
+def _selection_from_plot(event, eligible):
+    codes=[]
+    if not event:return codes
+    selection=getattr(event,'selection',None)
+    if not selection:return codes
+    points=selection.get('points',[]) if isinstance(selection,dict) else getattr(selection,'points',[])
+    for item in points:
+        custom=item.get('customdata') if isinstance(item,dict) else None
+        if isinstance(custom,(list,tuple)) and custom:
+            code=str(custom[0])
+            if code in eligible and code not in codes:codes.append(code)
+    return codes
 
 
 def render():
-    st.sidebar.markdown('### S&P 500 STOCK ROTATION')
+    st.sidebar.markdown('### S&P500')
     files=sorted(STOCKS.glob('stock_prices_*.csv.gz')) if STOCKS.exists() else []
     required=[STOCKS/'universe.csv',STOCKS/'stock_manifest.json']
     if not files or not all(x.exists() for x in required):
-        st.title('S&P 500 个股轮动')
-        st.info('尚未建立股票行情库。请先运行 GitHub Actions → USERM S&P500 stock EOD → '
-                'Run workflow，选择 bootstrap（首次全量取数）；之后 daily 自动增量更新。'
-                '原ETF页面完全不受影响。')
+        st.title('S&P500 · Trajectory Rotation')
+        st.info('S&P500历史行情尚未建库。请在 GitHub Actions 中运行 USERM S&P500 EOD，'
+                '首次选择 bootstrap；日常模式为 daily。此页面不会影响 ETF。')
         st.code('data/stocks/universe.csv\ndata/stocks/stock_prices_2020.csv.gz\n'
                 'data/stocks/stock_manifest.json',language='text')
         return
     version=tuple((str(p),p.stat().st_mtime_ns,p.stat().st_size) for p in
                   [*files,*required,STOCKS/'market_caps.csv.gz',DATA/'spy_prices.csv.gz'] if p.exists())
-    method=st.sidebar.selectbox('RRG计算方法',[RRG_SMA,RRG_LEGACY],format_func=lambda x:METHOD_LABELS[x])
-    with st.spinner('读取标普500行情并计算原有轮动信号...'):
+    method=st.sidebar.selectbox('RRG计算方法',[RRG_SMA,RRG_LEGACY],
+                                format_func=lambda x:METHOD_LABELS[x])
+    with st.spinner('读取S&P500行情，计算既有RRG与组内排名...'):
         universe,bars,caps,spy,signals=prepared(version,method)
     if signals.empty or spy is None:
-        st.error('股票行情或 SPY 基准不可用；请检查 data/stocks/stock_manifest.json。')
+        st.error('S&P500行情或SPY基准不可用，请检查 stock_manifest.json。')
         return
     calendar=pd.DatetimeIndex(sorted(spy.index.unique()))
     last=min(calendar.max(),signals.date.max())
-    asof_requested=st.sidebar.date_input('研究日期 / As of',value=last.date(),
-                            min_value=max(calendar.min().date(),pd.Timestamp('2020-01-02').date()),
-                            max_value=last.date(),key='stock_asof')
-    asof=calendar[calendar<=pd.Timestamp(asof_requested)].max()
-    period=st.sidebar.slider('观察周期（交易日）',1,60,20,key='stock_period')
-    tail=st.sidebar.slider('轨迹尾长（交易日）',1,40,4,key='stock_tail')
-    st.sidebar.markdown('#### 股票筛选')
-    mincap=st.sidebar.number_input('最低市值（十亿美元 USD bn）',min_value=0.,value=0.,step=10.,key='stock_min_cap')
-    has_max=st.sidebar.checkbox('启用市值上限',value=False,key='stock_cap_upper_enabled')
-    maxcap=st.sidebar.number_input('最高市值（十亿美元 USD bn）',min_value=0.,value=1000.,step=10.,
-                                   disabled=not has_max,key='stock_max_cap')
+    research=st.sidebar.date_input('研究日期 / As of',value=last.date(),
+                   min_value=max(calendar.min().date(),pd.Timestamp('2020-01-02').date()),
+                   max_value=last.date(),key='sp500_asof')
+    asof=calendar[calendar<=pd.Timestamp(research)].max()
+    period=st.sidebar.slider('观察周期（交易日）',1,60,20,key='sp500_period',
+                       help='只影响收益/行业排名；不改变RRG坐标。')
+    tail=st.sidebar.slider('地图尾长（历史交易日）',1,40,10,key='sp500_tail',
+                      help='1代表前一交易日到今天，共2个轨迹节点。')
+    mode=st.sidebar.radio('轨迹地图模式',MODES,key='sp500_view',index=0)
+    st.sidebar.divider()
+    st.sidebar.markdown('**显示范围**')
+    mincap=st.sidebar.number_input('最低市值（十亿美元）',min_value=0.,value=0.,step=10.,key='sp500_min_cap')
+    has_max=st.sidebar.checkbox('启用市值上限',value=False,key='sp500_cap_upper_enabled')
+    maxcap=st.sidebar.number_input('最高市值（十亿美元）',min_value=0.,value=1000.,step=10.,
+                                  disabled=not has_max,key='sp500_max_cap')
     all_sectors=sorted(universe.sector.dropna().unique().tolist())
-    sectors=st.sidebar.multiselect('GICS行业（不选=全部）',all_sectors,key='stock_sectors')
-    quadrants=st.sidebar.multiselect('RRG象限（不选=全部）',QUADRANTS,key='stock_quadrants')
-    if has_max and maxcap<mincap:
-        st.error('市值上限不得低于下限。')
+    sectors=st.sidebar.multiselect('GICS行业（留空=全部）',all_sectors,key='sp500_sectors')
+    quadrants=st.sidebar.multiselect('当前RRG象限（留空=全部）',QUADRANTS,key='sp500_quadrants')
+    if has_max and maxcap < mincap:
+        st.error('最高市值不能低于最低市值。')
         return
-    st.title('S&P 500 · Stock Rotation')
     meta=load_stock_manifest()
+    st.title('S&P500 · Trajectory Discovery')
+    st.caption(f'研究日期 {asof.date()} · SPY统一基准 · {METHOD_LABELS[method]} · '
+               f'观察期{period}交易日 · 尾长{tail}交易日 · Yahoo Finance')
     if asof>pd.Timestamp(meta.get('latest_session','1900-01-01')):
-        st.warning(f'股票快照最新交易日为 {meta.get("latest_session")}；研究日尚无完整数据。')
+        st.warning(f'股票快照最新交易日为{meta.get("latest_session")}，当前研究日可能不完整。')
     try:
         expected=pd.Timestamp(last_safe_session(buffer_minutes=20))
-        if last<expected: st.warning(f'股票行情快照可能过期：最新可用 {last.date()}，交易日历预期 {expected.date()}。')
-    except Exception:pass
-    st.caption(f'研究日 {asof.date()} · SPY基准 · {METHOD_LABELS[method]} · 观察{period}交易日 · '
-               f'上市证券 {len(universe)} 条 · 数据来源 Yahoo Finance')
-    st.info('历史日期采用当前可获得的S&P500成员名单进行回看（不具备严格历史成分股PIT）；'
-            '市值只使用研究日期当日或之前已保存的Yahoo快照。此页面用于研究，不能直接作为无偏历史回测。')
+        if last<expected:
+            st.warning(f'行情可能滞后：最新 {last.date()}，交易日历预期 {expected.date()}。')
+    except Exception:
+        pass
+    st.info('先通过轨迹识别方向与象限变化，再进入详情。市值筛选不会改变RRG坐标或行业排名。'
+            '历史回看使用当前成分名单，不具备成分股PIT；历史市值只能使用已保存的当时快照。')
     snap=snapshot(signals,asof,calendar,period,universe,caps)
     if snap.empty:
-        st.warning('研究日期无股票信号。');return
-    if asof<cap_start(caps):
-        st.warning('研究日期早于市值快照建立日期；无历史市值可用。市值筛选可能返回空结果，请先取消市值上下限。')
+        st.warning('所选日期没有有效的S&P500结果。')
+        return
     filtered=filter_snapshot(snap,mincap,maxcap if has_max else None,sectors,quadrants)
-    fresh=filtered[filtered.fresh].dropna(subset=['rs_ratio','rs_momentum'])
-    counts=st.columns(4)
-    counts[0].metric('筛选股票数',len(filtered))
-    counts[1].metric('RRG有效 / 最新日',len(fresh))
-    counts[2].metric('Leading',int((fresh.quadrant=='LEADING').sum()))
-    counts[3].metric('Improving',int((fresh.quadrant=='IMPROVING').sum()))
-    total_coverage=int(snap.market_cap.notna().sum())
-    st.caption(f'Yahoo市值覆盖 {total_coverage}/{len(snap)}；缺市值不会被默认为0。'
-               f'股票行情最新完整度 {meta.get("fresh_symbols", "—")}/{meta.get("universe_count", len(universe))}。')
-    tabs=st.tabs(['RRG轮动地图','行业分布与排名','数据质量'])
-    with tabs[0]:
-        list_codes=sorted(fresh.ticker.unique())
-        focus=st.multiselect('高亮并显示轨迹（最多20只）',list_codes,max_selections=20,
-                             default=[x for x in st.session_state.get('stock_focus',[]) if x in list_codes],
-                             key='stock_focus_selector')
-        st.session_state['stock_focus']=focus
-        st.caption('全部股票以淡色散点显示；仅高亮股票显示名称、轨迹。可框选或套索选取股票查看下方明细。')
-        display_mode=st.radio('地图模式',['全市场分布','重点高亮','个股轨迹'],
-                              index=0,horizontal=True,key='stock_map_mode')
-        fig=map_chart(fresh,signals,asof,focus if display_mode!='全市场分布' else [],
-                      tail,draw_all=display_mode!='个股轨迹')
-        ev=st.plotly_chart(fig,use_container_width=True,on_select='rerun',
-                           selection_mode=['points','box','lasso'],key='stock_rrg_chart')
-        picked=[]
-        if ev and ev.selection and ev.selection.points:
-            for pt in ev.selection.points:
-                d=pt.get('customdata')
-                if isinstance(d,(list,tuple)) and d and isinstance(d[0],str):
-                    if d[0] in list_codes and d[0] not in picked:picked.append(d[0])
-        if picked: st.caption('当前框选：'+', '.join(picked[:30]))
-        detail_tickers=list(dict.fromkeys(focus+picked))[:5]
-        _details(signals,detail_tickers,asof,calendar,period)
-    with tabs[1]:
-        c=pd.crosstab(fresh.sector,fresh.quadrant).reindex(columns=QUADRANTS,fill_value=0)
-        if not c.empty:
-            fig=go.Figure()
-            for q in QUADRANTS:
-                fig.add_bar(y=c.index,x=c[q],orientation='h',name=q,marker_color=COLORS[q])
-            fig.update_layout(barmode='stack',height=max(450,len(c)*35),xaxis_title='股票数量')
-            st.plotly_chart(figstyle(fig,max(450,len(c)*35)),use_container_width=True)
-        order=['ticker','name','sector','market_cap','cap_asof','rotation_rank',
-               'rotation_score','ret_window','rel_window','quadrant','rs_ratio','rs_momentum','rvol_20']
-        out=fresh[[x for x in order if x in fresh]].sort_values(['sector','rotation_rank','ticker'])
-        st.dataframe(out,use_container_width=True,hide_index=True,height=540)
-        st.download_button('下载筛选后的个股结果 CSV',out.to_csv(index=False).encode('utf-8-sig'),
-                           file_name=f'USERM_SP500_{asof.date()}.csv',mime='text/csv')
-    with tabs[2]:
+    fresh=filtered[filtered.fresh].dropna(subset=['rs_ratio','rs_momentum']).copy()
+    descriptors=trajectory_metrics(signals,asof,calendar,lookback=5)
+    fresh=fresh.merge(descriptors,on='ticker',how='left',validate='one_to_one')
+    columns=st.columns(4)
+    columns[0].metric('筛选范围',len(filtered))
+    columns[1].metric('有效RRG轨迹',len(fresh))
+    columns[2].metric('改善类轨迹',int(fresh.trajectory_type.isin(POSITIVE_PATTERNS).sum()))
+    columns[3].metric('Yahoo市值覆盖',f'{snap.market_cap.notna().sum()}/{len(snap)}')
+    st.caption(f'行情完整覆盖 {meta.get("fresh_symbols","—")}/{meta.get("universe_count",len(universe))}；'
+               '缺失市值不会自动按0处理；轨迹形态只描述RRG变化，不是新交易评分。')
+    if fresh.empty:
+        st.warning('此日期/市值/行业/象限筛选没有有效轨迹。')
+        return
+    st.subheader(mode)
+    selection=[]
+    candidate_frame=pd.DataFrame()
+    if mode=='轨迹机会扫描':
+        selector=st.multiselect('自动扫描的轨迹形态',list(PATTERN_ORDER),
+                                default=list(POSITIVE_PATTERNS),key='sp500_patterns',
+                                help='默认找推进/启动/进入领先类；不需要先选择股票。')
+        display_limit=st.select_slider('地图自动展示多少条重点轨迹',options=[10,20,30,40,50],
+                                       value=30,key='sp500_limit')
+        candidate_frame=prioritized(fresh,selector,limit=len(fresh))
+        focus=prioritized(fresh,selector,display_limit).ticker.tolist()
+        fig=trajectory_chart(fresh,signals,asof,calendar,tail,focus,
+                             show_context=True,height=680)
+        fig.update_layout(clickmode='event+select')
+        event=st.plotly_chart(fig,use_container_width=True,on_select='rerun',
+                             selection_mode=['points','box','lasso'],key='sp500_traj_scan')
+        selection=_selection_from_plot(event,set(fresh.ticker))
+        st.caption(f'灰色细线：其余{len(fresh)-len(focus)}条轨迹；彩色完整尾线：自动识别的{len(focus)}条。'
+                   '鼠标悬停查看路径和日期，点选轨迹节点可打开下方详情。')
+        with st.expander('轨迹类型判定规则（只使用原有RRG的X/Y）'):
+            for name in PATTERN_ORDER:
+                st.markdown(f'- **{name}**：{PATTERN_EXPLANATIONS[name]}')
+            st.caption('默认以5个交易日前与今天比较；形态优先级 → 右上推进天数 → 5日ΔX排序，'
+                       '不构造额外投资评分。')
+    elif mode=='行业轨迹矩阵':
+        fig=matrix_chart(fresh,signals,asof,calendar,tail,top_per_sector=3)
+        st.plotly_chart(fig,use_container_width=True)
+        options=sorted(fresh.sector.dropna().unique().tolist())
+        sector=st.selectbox('展开一个行业的完整轨迹',options,key='sp500_matrix_sector')
+        part=fresh[fresh.sector==sector]
+        focus=prioritized(part,POSITIVE_PATTERNS,20).ticker.tolist()
+        big=trajectory_chart(part,signals,asof,calendar,tail,focus,show_context=True,height=610)
+        big.update_layout(clickmode='event+select')
+        event=st.plotly_chart(big,use_container_width=True,on_select='rerun',
+                             selection_mode=['points','box','lasso'],key='sp500_matrix_focus')
+        selection=_selection_from_plot(event,set(part.ticker))
+        candidate_frame=prioritized(part,POSITIVE_PATTERNS,limit=len(part))
+        st.caption('每张小地图展示行业全体轨迹；彩线由系统在行业内按轨迹形态自动发现。'
+                   '下方放大图仍然不需要预选股票。')
+    else:
+        days=st.select_slider('回放最近多少个交易日',options=[5,10,20],value=10,
+                              key='sp500_replay_days')
+        replay_tail=min(tail,10)  # protect free Streamlit renderer from huge 20-frame payload
+        st.caption(f'固定所选研究日的股票/市值范围，播放前{days}个交易日至研究日；'
+                   f'逐帧显示全市场最近{replay_tail}日的尾线，并重新识别每一日的推进轨迹。'
+                   '点击图中的 ▶ 播放；播放过程不会使用研究日之后的数据。')
+        fig=replay_chart(fresh,signals,asof,calendar,days=days,tail=replay_tail,
+                         focus_limit=20)
+        st.plotly_chart(fig,use_container_width=True)
+        candidate_frame=prioritized(fresh,POSITIVE_PATTERNS,limit=len(fresh))
+        st.caption('动态图中的彩线是当日识别的形态，灰线为完整筛选范围的其他轨迹。'
+                   '下方研究表使用所选研究日期，不随播放改变。')
+    st.subheader('从轨迹到研究名单')
+    if candidate_frame.empty:
+        st.info('该模式下暂无满足识别条件的轨迹；可调整筛选条件。')
+    else:
+        _table(candidate_frame,asof)
+    options=candidate_frame.ticker.tolist() if not candidate_frame.empty else fresh.ticker.tolist()
+    selection=[x for x in selection if x in set(fresh.ticker)]
+    additional=st.multiselect('从轨迹结果中查看详细价格及收益（可选，最多5只）',
+                              options,max_selections=5,key=f'sp500_detail_{MODES.index(mode)}')
+    chosen=list(dict.fromkeys(selection+additional))[:5]
+    _detail(signals,chosen,asof,calendar,period,fresh)
+    with st.expander('数据质量与方法声明'):
         st.json(meta)
-        st.caption('市值来自Yahoo fast_info；缺失数据不填充。'
-                   '当前成分列表来自公开Wikipedia转录数据，不是第二家行情供应商。'
-                   '历史研究日期的成分股可能含幸存者偏差。')
-
-
-def cap_start(caps):
-    return caps.date.min() if not caps.empty else pd.Timestamp.max
+        st.markdown('**计算不变**：RRG使用既有 `rrg_series`（SMA10/30/9 或 EMA14/36+5日），'
+                    '行业相对收益及排名使用既有 `_one_etf` / `latest_table` 逻辑。')
+        st.markdown('**研究限制**：成分名单不是历史PIT；市值是Yahoo有日期的采集快照，'
+                    '历史缺失不回填未来值。Yahoo价格与市值用途须符合授权。')
