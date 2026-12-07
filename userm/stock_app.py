@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from .benchmarks import load_spy
-from .rrg import RRG_SMA, RRG_LEGACY, METHOD_LABELS
+from .rrg import RRG_SMA, METHOD_LABELS
 from .signals import window_series
 from .stock_rotation import (STOCKS, load_universe, load_stock_bars, load_caps,
                              load_stock_manifest, stock_signals, snapshot, filter_snapshot)
@@ -148,8 +148,7 @@ def render(english=False):
         return
     version=tuple((str(p),p.stat().st_mtime_ns,p.stat().st_size) for p in
                   [*files,*required,STOCKS/'market_caps.csv.gz',DATA/'spy_prices.csv.gz'] if p.exists())
-    method=st.sidebar.selectbox(tr(english, 'RRG formula', 'RRG计算方法'),[RRG_SMA,RRG_LEGACY],
-                                format_func=lambda method:method_label(method, english))
+    method = RRG_SMA  # Fixed formula; no user-selectable EMA method.
     with st.spinner(tr(english, 'Loading S&P500 EOD data and calculating RRG and sector ranks...',
                        '读取S&P500行情并计算既有RRG与行业排名...')):
         universe,bars,caps,spy,signals=prepared(version,method)

@@ -13,7 +13,7 @@ from userm.benchmarks import load_spy
 from userm.data import load_quotes, load_etf_master, manifest, table
 from userm.config import DATA
 from scripts.refresh_data import last_safe_session
-from userm.rrg import (RRG_SMA, RRG_LEGACY, METHOD_LABELS,
+from userm.rrg import (RRG_SMA, METHOD_LABELS,
                        attach_common_rrg)
 from userm.signals import calculate_etf_signals, latest_table, window_series
 from userm.ui import CSS, tt, fmt_pct, figstyle, rotation_map, price_chart, table_download
@@ -102,8 +102,7 @@ with st.sidebar:
     st.divider()
     st.markdown(tr(english, '**RRG / Rotation Map**', '**RRG / 轮动地图**'))
     st.caption(tr(english, 'Fixed RRG benchmark: SPY (S&P500 ETF)', '统一基准：SPY（S&P500 ETF）'))
-    rrg_method = st.selectbox(tr(english, 'RRG formula', 'RRG近似算法'), [RRG_SMA, RRG_LEGACY],
-                             format_func=lambda v: method_label(v, english))
+    rrg_method = RRG_SMA  # Fixed formula; no user-selectable EMA method.
     tail_length = st.slider(tr(english, 'Trajectory tail (prior sessions)', '轨迹尾长（历史交易日）'), 1, 40, 4, 1,
                             help=tr(english, 'N prior sessions plus the current point; does not change RRG coordinates.',
                                     '显示之前N个交易日+当前点；不改变RS-Ratio或RS-Momentum。'))
@@ -262,10 +261,9 @@ elif page == '方法与数据质量':
     st.markdown(tr(english, f'**Common RRG benchmark ({benchmark_label}):** Each ETF is compared with the same SPY price series.',
                      f'**统一基准RRG（当前{benchmark_label}）：** 每只ETF独立计算与同一基准的原始相对价格。'))
     st.latex(r'RS_{i,t}=P_{ETF_i,t}/P_{benchmark,t}')
-    st.markdown(tr(english, '**Default public RRG approximation:**', '**默认公开RRG近似：**'))
+    st.markdown(tr(english, '**Fixed RRG SMA (10/30/9):**', '**固定RRG SMA（10/30/9）：**'))
     st.latex(r'X_t=100\frac{SMA_{10}(RS_t)}{SMA_{30}(RS_t)},\quad Y_t=100\frac{X_t}{SMA_{9}(X_t)}')
-    st.markdown(tr(english, '**Alternative legacy USERM formula:**', '**旧USERM可选方法：**'))
-    st.latex(r'X_t=100e^{EMA_{14}(\ln RS_t)-EMA_{36}(\ln RS_t)},\quad Y_t=100X_t/X_{t-5}')
+
     st.markdown(tr(english,
         '**Daily points, tail and display range:** One new point per market session; tail length '
         'controls visible historical points only. The three-month chart window never truncates '
