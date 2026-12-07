@@ -97,7 +97,7 @@ def _quadrant_background(fig,bounds):
 
 def trajectory_chart(current, signals, asof, calendar, tail, focus,
                      show_context=True, show_labels=False, show_arrows=True,
-                     height=680):
+                     height=680, english=False):
     """Draw EVERY explicitly selected full tail in ETF quadrant colors.
 
     Unselected securities (including those filtered out by sector/cap/direction)
@@ -122,7 +122,7 @@ def trajectory_chart(current, signals, asof, calendar, tail, focus,
             fig.add_trace(go.Scattergl(
                 x=cx,y=cy,mode='lines',connectgaps=False,
                 line=dict(color=GREY,width=.85),
-                hoverinfo='skip',name=f'其他轨迹（{len(context)}）',showlegend=False))
+                hoverinfo='skip',name=(f'Unmatched trails ({len(context)})' if english else f'其他轨迹（{len(context)}）'),showlegend=False))
     selected=active.loc[active.ticker.isin(focus_set)].copy()
     for quad in ('LEADING','IMPROVING','WEAKENING','LAGGING'):
         names=selected.loc[selected.quadrant==quad,'ticker'].tolist()
@@ -138,9 +138,10 @@ def trajectory_chart(current, signals, asof, calendar, tail, focus,
             x=now.rs_ratio,y=now.rs_momentum,mode='markers',
             customdata=[[ticker,str(pd.Timestamp(asof).date())] for ticker in now.ticker],
             marker=dict(color=COLORS[quad],size=9,line=dict(color='white',width=1)),
-            name=f'{quad}末端',showlegend=False,
-            hovertemplate='<b>%{customdata[0]}</b><br>末端 %{customdata[1]}'
-                          '<br>X %{x:.3f} · Y %{y:.3f}<extra></extra>'))
+            name=f'{quad} endpoints' if english else f'{quad}末端',showlegend=False,
+            hovertemplate=('<b>%{customdata[0]}</b><br>End %{customdata[1]}' if english
+                           else '<b>%{customdata[0]}</b><br>末端 %{customdata[1]}')
+                          + '<br>X %{x:.3f} · Y %{y:.3f}<extra></extra>'))
     if show_arrows:
         for ticker in focus:
             g=emphasis.loc[emphasis.ticker==ticker].drop_duplicates('date').set_index('date').reindex(dates)
@@ -163,5 +164,6 @@ def trajectory_chart(current, signals, asof, calendar, tail, focus,
     fig.update_yaxes(range=list(bounds[2:]),title='RRG-style RS-Momentum (100 = neutral)')
     fig.update_layout(showlegend=False,dragmode='zoom',
           uirevision=f'sp500-path-{asof}-{tail}',
-          title='S&P500 · 历史轨迹筛选（彩线=筛选命中，灰线=其余）')
+          title=('S&P500 · Historical RRG trajectories (matched = colored, others = grey)'
+                 if english else 'S&P500 · 历史轨迹筛选（彩线=筛选命中，灰线=其余）'))
     return figstyle(fig,height)
