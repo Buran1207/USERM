@@ -1,36 +1,28 @@
 {
-  "project": "USERM V2.1 — ETF / S&P500 Trajectory-First Rotation",
-  "base_repository": "https://github.com/Buran1207/USERM",
-  "development_date": "2026-12-04",
-  "data_provider": "Yahoo Finance via yfinance only for market-data",
-  "new_modes": [
-    "轨迹机会扫描",
-    "行业轨迹矩阵",
-    "全市场轨迹回放"
+  "project": "USERM V2.2 S&P500 manual RRG path filters",
+  "type": "Minimal UI patch for existing USERM V2.1 deployment",
+  "source_files_modified": [
+    "userm/stock_app.py",
+    "userm/trajectory.py",
+    "userm/trajectory_charts.py"
   ],
-  "unchanged_core_modules": [
-    "userm/rrg.py",
-    "userm/signals.py",
-    "userm/data.py",
-    "userm/ui.py",
-    "scripts/refresh_public.py"
+  "tests_modified": [
+    "tests/test_trajectory.py"
   ],
-  "status": "42 offline tests passed on existing V1.5 core + updated S&P500 modules; live Yahoo/bootstrap/Streamlit not verified",
-  "files": {
-    "app.py": "5d321908694cdce82d6e263081eab9a744173e8f03c128c9226a987691038868",
-    "userm/stock_rotation.py": "4f96c6ae8c6d3ef19fb9b976e5319f0c650040634f58de09c68369431fe66fa7",
-    "userm/stock_app.py": "d4db5b6a1173a4894a94fd8d4fae62241288f4cd077c1313cb0b02bc5f6c84b2",
-    "userm/trajectory.py": "08bb704222fdeb72786ec436529b2d08037600ce109752e847fb8b1e329961dd",
-    "userm/trajectory_charts.py": "64771d3b0ded74c15c37491a9f52951a0b627680fa9d6fabf7d710121429e943",
-    "scripts/refresh_stocks.py": "6f6184dd5a9ead935c115f8ac4b9b3ee2229ec97798f3a5c1c9a606a1d2e243f",
-    ".github/workflows/update-stocks.yml": "da0c820a87878f133717e97fae574f46330e949a3e0053260630140c86a993e8",
-    "requirements.txt": "1ae581d35ec68fdea63c4db154add2cea6eb7d0442ed1aed19324b739b99e7d7",
-    "requirements-update.txt": "7e440cf6762812f9c39f7568a1db47263ccace5c4e046b567fd9d1459b306a99",
-    "tests/test_sp500.py": "03031755afc17b85351da437b161b369b4ccdeeda44b713a98b45127efbbdeb8",
-    "tests/test_trajectory.py": "ffec2cca748bc9a895b6605870ae6a55872c1c75b4e56f304092ff2c0043581a",
-    "data/stocks/README.md": "f7e9e3dba9a6bff34522bb0b9bf11ef6b70e99ec6d97fba54afd93396c1db477",
-    "INSTALL_SP500.md": "c807679f9d4932aebf1deb9bd8f40706917f424370bf0ff2dd8d6cf9a5ef7a21",
-    "INSTALL_TO_USERM.ps1": "4ab7fc67de9ec67bb923b0c88865b807a0b788d45a0cc7c3a01507e8aecf7c3f",
-    "README_TRAJECTORY_V21.md": "dfe0c478442e6bebcde908fe219d9c189192a116fc4ab51e2edb8b1b2c6034b2"
+  "offline_regression_tests_passed": 44,
+  "excludes_market_data": true,
+  "excludes_data_fetching_code": true,
+  "yahoo_only_existing_data_source": true,
+  "default_paths": [
+    "IMPROVING → LEADING",
+    "LAGGING → IMPROVING"
+  ],
+  "files_sha256": {
+    "userm/stock_app.py": "2a4f7b138e36f36974c30c7fb5c96817b3ea4280334f8528ecb101625b0095cf",
+    "userm/trajectory.py": "7d0e5bd9f77658c09fa16450db3edadc83b3c7194e9f3a9790804740e15f7d05",
+    "userm/trajectory_charts.py": "93a5108146590628ab144c658aaa5a27973a63073dc3d4c71cc6f1276f08082d",
+    "tests/test_trajectory.py": "07215569c8c785e53e122b2e6c41157ed97b9884da7aab1397d0963eeaac3618",
+    "INSTALL_V22.md": "b4bc0fb3767f19ae857fc8bc857dc637e20ade1926985c83bfeb2c8b7cf5f800",
+    "README_TRAJECTORY_V22.md": "eea4343956b216956929ec0af06f5da3bb14f6db7ed2607530283d2631780555"
   }
 }
