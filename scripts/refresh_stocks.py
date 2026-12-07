@@ -34,6 +34,7 @@ BATCH_SIZE=20
 BATCH_DELAY=1.1
 CAP_LIMIT_DAILY=125
 CAP_LIMIT_BOOTSTRAP=550
+CAP_ZERO_PROBE=25  # Avoid hammering Yahoo if all fundamental endpoints fail
 OUTCOL=FIELDS
 
 
@@ -262,20 +263,40 @@ def _capture_caps(universe,prior,folder,cutoff,budget=CAP_LIMIT_DAILY,fetcher=No
     roster['last_attempt']=roster.ticker.map(at).fillna('1900-01-01')
     roster=roster.sort_values(['last_attempt','ticker']).head(budget)
     rows=[]
-    if fetcher is None:
-        import yfinance as yf
+    live_yahoo = fetcher is None
+    if live_yahoo:
+        from scripts.yahoo_caps import fetch_market_cap
         def fetcher(y):
-            f=yf.Ticker(y).fast_info
-            return f.get('market_cap')
+            return fetch_market_cap(y,cutoff)
+    attempted=0
     for item in roster.itertuples():
         at[item.ticker]=cutoff
+        attempted+=1
         try:
-            cap=fetcher(item.yahoo_ticker)
-            if cap is not None and np.isfinite(float(cap)) and float(cap)>0:
-                rows.append({'date':cutoff,'ticker':item.ticker,'market_cap':float(cap),
-                             'retrieved_utc':utcnow()})
+            raw=fetcher(item.yahoo_ticker)
+            if isinstance(raw,tuple) and len(raw)==2:
+                cap,method=raw
+            else:
+                cap,method=raw,'user_supplied_fetcher'
+            cap=float(cap) if cap is not None else None
+            if cap is not None and np.isfinite(cap) and cap>0:
+                rows.append({'date':cutoff,'ticker':item.ticker,'market_cap':cap,
+                             'retrieved_utc':utcnow(), 'source_method':method})
+                print(f'[CAP-OK] {item.ticker}: {cap/1e9:.2f} USD bn via {method}',flush=True)
+            else:
+                print(f'[CAP-MISSING] {item.ticker}: {str(method)[:250]}',flush=True)
         except Exception as exc:
-            print(f'[CAP-STALE] {item.ticker}: {str(exc)[:100]}',flush=True)
+            print(f'[CAP-ERROR] {item.ticker}: {type(exc).__name__}: {str(exc)[:200]}',flush=True)
+        if live_yahoo: time.sleep(0.10)  # Throttle Yahoo metadata requests.
+        # No point issuing another 478 requests after a 25-symbol systemic failure.
+        # For tests with injected fetchers, always honor the full requested budget.
+        if live_yahoo and attempted>=CAP_ZERO_PROBE and not rows:
+            print('[CAP-UNAVAILABLE] Yahoo returned no usable capitalization for '
+                  f'{attempted} securities. Remaining calls deferred; all cap filters '
+                  'remain unavailable until a successful Yahoo snapshot.',flush=True)
+            break
+    print(f'[CAP-SUMMARY] attempted={attempted} valid_new={len(rows)} '
+          f'previous_valid={len(prior)} provider=Yahoo-only',flush=True)
     prior=prior.copy()
     if not prior.empty:prior['date']=pd.to_datetime(prior.date).dt.strftime('%Y-%m-%d')
     updated=(pd.DataFrame(rows) if prior.empty else
@@ -290,13 +311,19 @@ def build_manifest(universe,bars,caps,failed,cutoff,mode,updated_count):
     caps_current=(caps.sort_values('date').drop_duplicates('ticker',keep='last') if not caps.empty else pd.DataFrame(columns=['ticker']))
     all_codes=universe.ticker.tolist()
     ready=[t for t in all_codes if latest.get(t,'')==cutoff]
+    valid_cap_count=len(set(caps_current.ticker) & set(all_codes))
+    source_methods=(caps_current['source_method'].fillna('not_recorded').value_counts().to_dict()
+                    if 'source_method' in caps_current.columns else {})
     return {'schema':'USERM-SP500-ROTATION-v2','quote_source':'Yahoo Finance via yfinance',
             'composition_source':CONSTITUENTS_URL,'updated_utc':utcnow(),
             'latest_session':cutoff,'mode':mode,'universe_count':len(universe),
             'fresh_symbols':len(ready),'stale_or_missing_symbols':sorted(set(all_codes)-set(ready)),
             'failed_downloads':failed,'active_symbols_with_history':sum(t in latest.index for t in all_codes),
             'price_rows':len(bars),'first_date':bars.date.min() if not bars.empty else None,
-            'cap_symbols_with_observations':len(set(caps_current.ticker) & set(all_codes)),
+            'cap_symbols_with_observations':valid_cap_count,
+            'cap_coverage_pct':round(100*valid_cap_count/max(len(all_codes),1),2),
+            'cap_source_methods':{str(k):int(v) for k,v in source_methods.items()},
+            'cap_status':'available' if valid_cap_count else 'unavailable_yahoo_metadata',
             'cap_queries_returned':updated_count,
             'historical_universe_pit':False,'historical_cap_prior_to_first_snapshot':False,
             'warnings':['Current constituent roster is not point-in-time history.',
@@ -342,7 +369,10 @@ def update(mode='daily',folder=STOCKS,now=None,universe_getter=None,
     old=load_stock_bars(folder)
     old['date']=old.date.astype(str) if not old.empty else old.get('date',pd.Series(dtype=str))
     caps=load_caps(folder)
-    cap_budget=cap_budget if cap_budget is not None else (CAP_LIMIT_BOOTSTRAP if mode=='bootstrap' else CAP_LIMIT_DAILY)
+    # A zero-coverage database needs a one-off initial capture, even in daily mode.
+    # Returning 0 from fast_info used to be silently accepted forever.
+    cap_budget=(cap_budget if cap_budget is not None else
+                (CAP_LIMIT_BOOTSTRAP if mode=='bootstrap' or caps.empty else CAP_LIMIT_DAILY))
     if (mode=='daily' and not universe_changed and not old.empty and
         previous_manifest.get('latest_session')==cutoff and
         not previous_manifest.get('stale_or_missing_symbols') and
@@ -355,6 +385,10 @@ def update(mode='daily',folder=STOCKS,now=None,universe_getter=None,
     if prices.empty:raise RuntimeError('No stock prices available; no publishing')
     new_caps,attempts,captured=_capture_caps(universe,caps,folder,cutoff,cap_budget,cap_fetcher)
     manifest=build_manifest(universe,prices,new_caps,failed,cutoff,mode,captured)
+    if captured==0:
+        print('::warning::S&P500 Yahoo market-cap capture returned zero usable '
+              'values this run. Price updates may succeed, but the site will '
+              'disable market-cap filtering until valid cap records exist.',flush=True)
     persist(folder,universe,prices,new_caps,attempts,manifest)
     print(f'[SUCCESS] {cutoff}: {manifest["fresh_symbols"]}/{len(universe)} stocks fresh; '
           f'cap updates {captured}; missing {len(manifest["stale_or_missing_symbols"])}',flush=True)

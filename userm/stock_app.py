@@ -194,12 +194,22 @@ def render():
         return
     active=snap.loc[snap.fresh].dropna(subset=['rs_ratio','rs_momentum']).copy()
     desc=trajectory_descriptors(signals,asof,calendar,tail)
-    eligible=filter_snapshot(active,mincap,maxcap if has_max else None,sectors,end_quads)
+    cap_count=int(snap.market_cap.notna().sum())
+    cap_requested=(mincap>0 or has_max)
+    cap_available=int(active.market_cap.notna().sum())>0
+    if not cap_available:
+        st.warning('当前研究日期没有可用Yahoo市值记录（0/503）。'
+                   '市值筛选暂时不可用，下面仅按历史路径、方向、象限和行业着色；'
+                   '**市值条件没有生效**。待 GitHub 市值更新成功后自动恢复。')
+    elif cap_requested and cap_count<len(snap):
+        st.info(f'市值仅覆盖 {cap_count}/{len(snap)} 条证券；市值缺失的证券不符合已启用的市值条件，仍为灰线。')
+    applied_min_cap=mincap if cap_available else 0
+    applied_max_cap=(maxcap if has_max else None) if cap_available else None
+    eligible=filter_snapshot(active,applied_min_cap,applied_max_cap,sectors,end_quads)
     eligible=eligible.merge(desc,on='ticker',how='left',validate='one_to_one')
     eligible['complete_tail']=eligible.complete_tail.fillna(False).astype(bool)
     matched_desc=filter_trajectories(eligible,paths,path_rule,movements,end_quads)
     matched=matched_desc.sort_values(['sector','ticker']).copy()
-    cap_count=snap.market_cap.notna().sum()
     a,b,c,d=st.columns(4)
     a.metric('有效S&P500轨迹',len(active))
     b.metric('匹配全部条件',len(matched))
