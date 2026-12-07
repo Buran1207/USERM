@@ -47,7 +47,7 @@ jobs:
           python -c "import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(encoding='utf-8')) for p in ['app.py','userm/stock_rotation.py','userm/stock_app.py','userm/trajectory.py','userm/trajectory_charts.py','scripts/refresh_stocks.py']]"
       - name: Run S&P500 trajectory and data regression tests
         run: |
-          python -m pip install 'pytest>=8,<10'
+          python -m pip install 'pytest>=8,<10' 'plotly>=5.24,<7'
           python -m pytest -q tests/test_sp500.py tests/test_trajectory.py
       - name: Refresh S&P500 quotes, market cap and membership
         shell: bash
