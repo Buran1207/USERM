@@ -2,19 +2,21 @@
   "schema": "USERM-SP500-ROTATION-v2",
   "quote_source": "Yahoo Finance via yfinance",
   "composition_source": "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv",
-  "updated_utc": "2026-12-07T03:56:25.286967+00:00",
-  "latest_session": "2026-12-04",
+  "updated_utc": "2026-12-08T06:19:23.706289+00:00",
+  "latest_session": "2026-12-07",
   "mode": "daily",
   "universe_count": 503,
-  "fresh_symbols": 502,
+  "fresh_symbols": 501,
   "stale_or_missing_symbols": [
+    "AES",
     "TECH"
   ],
   "failed_downloads": [
+    "AES",
     "TECH"
   ],
   "active_symbols_with_history": 503,
-  "price_rows": 857089,
+  "price_rows": 857590,
   "first_date": "2020-01-02",
   "cap_symbols_with_observations": 503,
   "cap_coverage_pct": 100.0,
