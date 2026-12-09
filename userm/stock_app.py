@@ -24,16 +24,16 @@ from .config import DATA
 from scripts.refresh_data import last_safe_session
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_resource(show_spinner=False, max_entries=1)
 def prepared(version, method):
     universe = load_universe()
     bars = load_stock_bars()
     caps = load_caps()
     spy = load_spy()
     if spy is None:
-        return universe,bars,caps,None,pd.DataFrame()
+        return universe,None,caps,None,pd.DataFrame()
     signals = stock_signals(bars,universe,spy,method)
-    return universe,bars,caps,spy,signals
+    return universe,None,caps,spy,signals
 
 
 def _details(signals, selected, asof, calendar, period, matched, english):
