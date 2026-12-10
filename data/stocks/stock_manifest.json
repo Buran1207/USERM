@@ -2,7 +2,7 @@
   "schema": "USERM-SP500-ROTATION-v2",
   "quote_source": "Yahoo Finance via yfinance",
   "composition_source": "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv",
-  "updated_utc": "2026-12-10T02:23:50.435303+00:00",
+  "updated_utc": "2026-12-10T08:59:38.477522+00:00",
   "latest_session": "2026-12-09",
   "mode": "daily",
   "universe_count": 503,
