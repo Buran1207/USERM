@@ -4,11 +4,11 @@
   "source": "Yahoo Finance via yfinance",
   "adjustment": "Yahoo split-adjusted OHLC multiplied by (Adj Close / Close) normalized to most recent eligible session; dividends included; volume as reported",
   "last_safe_session": "2026-12-09",
-  "generated_utc": "2026-12-10T02:20:59.187505+00:00",
+  "generated_utc": "2026-12-10T03:21:16.991106+00:00",
   "symbol": "SPY.P",
   "rows": 1744,
   "invalid_rows": 0,
   "min_date": "2020-01-02",
   "max_date": "2026-12-09",
-  "sha256": "262b3942dcc9da226fb6af7f0a2feea149ca4e8f6bc863d4634fdb172a7a57f4"
+  "sha256": "229fda9a7c47ab5c3d8ca307a1290d100c19865d22edd8aa83ff6a65adce14d8"
 }
