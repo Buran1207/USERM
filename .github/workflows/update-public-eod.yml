@@ -34,15 +34,42 @@ jobs:
       - run: python -m pip install -r requirements-update.txt
       - run: python scripts/refresh_public.py
       - name: Publish complete snapshot as a single Git commit
+        shell: bash
         run: |
+          set -e
+          # Only the four verified, atomic ETF/SPY snapshot files belong to this commit.
           git add data/etf_prices.csv.gz data/spy_prices.csv.gz data/snapshot_manifest.json data/spy_snapshot_manifest.json
-          if git diff --cached --quiet; then exit 0; fi
+          if git diff --cached --quiet; then
+            echo '[SKIP] No new verified ETF/SPY snapshot to publish.'
+            exit 0
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "data: USERM verified public EOD snapshot"
+          git commit -m 'data: USERM verified public EOD snapshot'
+
+          # A routine rebase is unnecessary when main has not advanced. It also
+          # fails if the downloader left unrelated tracked files modified.
+          # Log and discard ONLY non-committed working-tree changes: all intended
+          # ETF/SPY output is safely in the commit above.
+          if ! git diff --quiet; then
+            echo '[WORKTREE] Uncommitted tracked changes (not part of ETF snapshot):'
+            git status --short
+            git restore --worktree -- .
+          fi
+
+          # Try the common fast path first; rebase only when push is rejected.
           for n in 1 2 3 4; do
-            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
-            sleep 8
+            if git push origin HEAD:main; then
+              echo '[PUBLISHED] Verified ETF/SPY snapshot on main.'
+              exit 0
+            fi
+            echo "[RETRY] Publish attempt ${n}: fetching concurrent main changes."
+            if git pull --rebase origin main; then
+              sleep 4
+            else
+              git rebase --abort || true
+              sleep 8
+            fi
           done
           echo '::error::Could not publish ETF snapshot without force push.'
           exit 1
