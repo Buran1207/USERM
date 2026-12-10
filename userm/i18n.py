@@ -5,7 +5,8 @@ stored quadrant-path, direction and method values are not translated in state.
 """
 from __future__ import annotations
 
-ETF_GROUP_EN = {'全部': 'All', '行业': 'Sectors', '科技主题': 'Technology Themes'}
+ETF_GROUP_EN = {'全部': 'All', '行业': 'Sectors', '科技主题': 'Technology Themes',
+                '行业细分': 'Industry Subsectors'}
 ETF_NAME_EN = {
     '通信服务': 'Communication Services', '可选消费': 'Consumer Discretionary',
     '必需消费': 'Consumer Staples', '能源': 'Energy', '金融': 'Financials',
@@ -16,6 +17,11 @@ ETF_NAME_EN = {
     '云计算': 'Cloud Computing', '数据中心及数字基础设施': 'Data Centers & Digital Infrastructure',
     '机器人与自动化': 'Robotics & Automation', '量子计算': 'Quantum Computing',
     '智能电网与AI电力基础设施': 'Smart Grids & AI Power Infrastructure',
+    '生物科技': 'Biotechnology', '医疗器械': 'Medical Devices',
+    '制药': 'Pharmaceuticals', '医疗服务与保险': 'Health Care Providers',
+    '基因组创新': 'Genomic Innovation', '住宅建筑': 'Home Construction',
+    '零售': 'Retail', '休闲娱乐': 'Leisure & Entertainment',
+    '食品饮料': 'Food & Beverages',
 }
 DIRECTION_EN = {'右上': 'Up-right', '右下': 'Down-right',
     '左上': 'Up-left', '左下': 'Down-left',

@@ -97,7 +97,7 @@ with st.sidebar:
     period = st.slider(tr(english, 'Observation period (sessions)', '观察周期（交易日）'), 1, 60, 20, 1,
                        help=tr(english, 'Only affects peer-group returns, excess and ranks; RRG coordinates do not change.',
                                '仅影响ETF组内收益、超额、排名，不影响RRG横纵轴。'))
-    family = st.selectbox(tr(english, 'ETF family', 'ETF分组'), ['全部','行业','科技主题'],
+    family = st.selectbox(tr(english, 'ETF family', 'ETF分组'), ['全部','行业','科技主题','行业细分'],
                           format_func=lambda value: etf_group(value, english))
     st.divider()
     st.markdown(tr(english, '**RRG / Rotation Map**', '**RRG / 轮动地图**'))
@@ -115,7 +115,7 @@ with st.sidebar:
     st.caption(f"{tr(english, 'Source', '行情来源')}: {quality.get('source', 'Unknown')}")
     st.caption(tr(english, 'Completed EOD bars only; no live/intraday data.', '仅使用已完成日线，不使用盘中数据。'))
 
-# SPY is intentionally excluded from the 20-ETF target universe and rankings.
+# SPY is intentionally excluded from the 29-ETF target universe and rankings.
 bench = spy.rename('close') if spy is not None else pd.Series(dtype=float, name='close')
 benchmark_label = 'SPY · S&P 500 ETF (not $SPX)'
 
@@ -127,14 +127,21 @@ except Exception as err:
     st.stop()
 
 snapshot = latest_table(signals, asof, calendar, observation_days=period)
+if set(master.etf) - set(snapshot.etf):
+    missing_etfs = sorted(set(master.etf) - set(snapshot.etf))
+    st.warning(tr(english,
+        f"{len(missing_etfs)} ETFs are awaiting their first Yahoo EOD backfill: {', '.join(missing_etfs)}. "
+        "Run USERM public EOD refresh after pushing the new ETF list.",
+        f"新增ETF尚未完成首次Yahoo历史取数（{len(missing_etfs)}只）：{', '.join(missing_etfs)}。"
+        "请在推送后运行 USERM public EOD refresh。"))
 if family != '全部':
     snapshot = snapshot[snapshot.group == family].copy()
 fresh = snapshot[snapshot.fresh].copy()
 rrg_available = fresh.dropna(subset=['rs_ratio','rs_momentum'])
 
-st.markdown('<div class="tag">USERM | 20 ETF RELATIVE ROTATION</div>', unsafe_allow_html=True)
+st.markdown('<div class="tag">USERM | 29 ETF RELATIVE ROTATION</div>', unsafe_allow_html=True)
 st.title(tt(page, english))
-st.caption(f'20 ETF · EOD {asof:%Y-%m-%d} · Performance window {period} sessions · '
+st.caption(f'{len(master)} ETF · EOD {asof:%Y-%m-%d} · Performance window {period} sessions · '
            f'RRG Daily / Tail {tail_length} / benchmark {benchmark_label} · No ML')
 if asof == latest:
     try:
@@ -155,7 +162,7 @@ elif asof not in spy.index:
 
 if page == 'ETF市场总览':
     metrics = st.columns(4)
-    metrics[0].metric(tr(english, 'Valid ETFs', '有效ETF / Valid ETFs'), f'{len(fresh)}/{len(snapshot)}')
+    metrics[0].metric(tr(english, 'Valid ETFs', '有效ETF / Valid ETFs'), f'{len(fresh)}/{len(master)}')
     metrics[1].metric(tr(english, f'{period}D positive excess', f'{period}日正超额'), int((fresh.rel_window > 0).sum()))
     metrics[2].metric(tr(english, 'RRG Leading', 'RRG领先 / Leading RS'), int((rrg_available.rs_ratio >= 100).sum()))
     metrics[3].metric(tr(english, 'RRG Improving', 'RRG改善 / Improving'), int((rrg_available.quadrant == 'IMPROVING').sum()))
@@ -225,7 +232,7 @@ elif page == 'ETF轮动地图':
         st.plotly_chart(figstyle(small, 180), use_container_width=True)
     symbols = rrg_available.etf.tolist()
     selected = st.multiselect(tr(english, 'Show ETF trajectories', 'RRG展示ETF / Symbols'), symbols, default=symbols,
-                              max_selections=20)
+                              max_selections=max(1, len(symbols)))
     trails = signals[(signals.etf.isin(selected)) & (signals.date <= asof)].groupby(
         'etf', group_keys=False).tail(tail_length + 1)
     current = snapshot[snapshot.etf.isin(selected)].copy()

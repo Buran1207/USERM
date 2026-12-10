@@ -48,7 +48,7 @@ def test_end_to_end_and_failure(tmp_path):
     for f in ('etf_prices.csv.gz','spy_prices.csv.gz','snapshot_manifest.json','etfs.csv','etf_codes.csv'):
         shutil.copy2(p.DATA/f,tmp_path/f)
     old=pd.read_csv(tmp_path/'etf_prices.csv.gz'); starts=old.groupby('symbol').date.min().to_dict()
-    mapping=pd.read_csv(tmp_path/'etf_codes.csv'); start={e:starts[s] for e,s in zip(mapping.etf,mapping.symbol)}; start['SPY']=pd.read_csv(tmp_path/'spy_prices.csv.gz').date.min()
+    mapping=pd.read_csv(tmp_path/'etf_codes.csv'); start={e:starts.get(s,'2020-01-02') for e,s in zip(mapping.etf,mapping.symbol)}; start['SPY']=pd.read_csv(tmp_path/'spy_prices.csv.gz').date.min()
     # Exercise actual old history footprint, extending exactly one real session.
     latest=old.date.max(); target=p.sessions(latest,pd.Timestamp(latest)+pd.Timedelta(days=7))[1]
     close=p.xcals.get_calendar('XNYS').session_close(target).to_pydatetime()
@@ -62,7 +62,7 @@ def test_end_to_end_and_failure(tmp_path):
     assert original=={f:p.sha(tmp_path/f) for f in p.FILES if (tmp_path/f).exists()}
     assert p.refresh(tmp_path,now,fake)
     new=pd.read_csv(tmp_path/'etf_prices.csv.gz'); spy=pd.read_csv(tmp_path/'spy_prices.csv.gz')
-    assert new.symbol.nunique()==20 and new.groupby('symbol').date.max().eq(str(target.date())).all()
+    assert new.symbol.nunique()==len(mapping)==29 and new.groupby('symbol').date.max().eq(str(target.date())).all()
     assert spy.date.max()==str(target.date())
     assert (tmp_path/'spy_snapshot_manifest.json').exists()
     assert not p.refresh(tmp_path,now,broken)

@@ -13,7 +13,7 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 13
+    timeout-minutes: 40
     env:
       USERM_DATA_AUTHORIZED: ${{ vars.USERM_DATA_AUTHORIZED }}
     steps:
@@ -40,5 +40,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "data: USERM verified public EOD snapshot"
-          # No force-push: a concurrent main change fails safely; next timer retries.
-          git push origin HEAD:main
+          for n in 1 2 3 4; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            sleep 8
+          done
+          echo '::error::Could not publish ETF snapshot without force push.'
+          exit 1

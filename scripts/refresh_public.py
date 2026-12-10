@@ -157,18 +157,30 @@ def refresh(data=DATA, now=None, fetch=download, force=False):
         return False
     mapping = pd.read_csv(data/'etf_codes.csv', encoding='utf-8-sig')
     master = pd.read_csv(data/'etfs.csv', encoding='utf-8-sig')
-    if len(mapping) != 20 or mapping.etf.nunique()!=20 or mapping.symbol.nunique()!=20 or set(mapping.etf)!=set(master.etf) or 'SPY' in set(mapping.etf):
-        raise ValueError('invalid 20 ETF mapping; SPY must remain independent')
+    count = len(master)
+    if (count != 29 or len(mapping) != count or mapping.etf.nunique() != count
+            or mapping.symbol.nunique() != count or set(mapping.etf) != set(master.etf)
+            or 'SPY' in set(mapping.etf)):
+        raise ValueError(f'invalid 29 ETF mapping: expected 29, found {len(mapping)}; SPY stays independent')
     if any(s.split('.')[0] != e for e,s in zip(mapping.etf,mapping.symbol)):
         raise ValueError('ticker mapping mismatch')
-    if set(old_etf.symbol) != set(mapping.symbol):
-        raise ValueError('original snapshot and universe mismatch')
-    if not force and old_meta.get('source') == SOURCE and old_meta.get('published_last_complete_21_session')==cutoff:
+    old_symbols = set(old_etf.symbol)
+    new_symbols = set(mapping.symbol)
+    if not old_symbols or not old_symbols.issubset(new_symbols):
+        raise ValueError('existing ETF snapshot has unexpected or missing historical symbols')
+    added = sorted(new_symbols - old_symbols)
+    if added:
+        print(f'[UNIVERSE-EXPANSION] {len(old_symbols)} → {count} ETFs; new={added}', flush=True)
+    previous_published = old_meta.get('published_last_complete_session',
+                                     old_meta.get('published_last_complete_21_session'))
+    # A same-day snapshot of the OLD 20 ETFs must never make a 29-ETF build skip.
+    if (not force and not added and old_meta.get('source') == SOURCE
+            and previous_published == cutoff):
         checks = old_meta.get('sha256',{})
         if (data/FILES[3]).exists() and all(checks.get(f)==sha(data/f) for f in FILES[:2]):
             print(f'[SKIP] already published complete Yahoo EOD {cutoff}')
             return False
-    print(f'[PLAN] {cutoff} | 20 ETFs + SPY | full history; no CPS2 splice', flush=True)
+    print(f'[PLAN] {cutoff} | {count} ETFs + SPY | full history; no CPS2 splice', flush=True)
     frames, audit, ohlc_quality = [], {}, {}
     for ticker, symbol in zip(mapping.etf,mapping.symbol):
         old = old_etf.loc[old_etf.symbol==symbol]
@@ -182,14 +194,15 @@ def refresh(data=DATA, now=None, fetch=download, force=False):
     spy = spy_full[['date','close']]
     audit['SPY'] = overlap_audit(old_spy, spy)
     etf = pd.concat(frames, ignore_index=True).sort_values(['symbol','date'])
-    if len(etf.symbol.unique()) != 20 or etf.groupby('symbol').date.max().ne(cutoff).any() or spy.date.max()!=cutoff:
-        raise RuntimeError('21-way latest-session check failed')
-    meta = {'name':'USERM 20 ETF + SPY benchmark EOD snapshot','schema':'USERM-ETF-SPY-v1',
+    if (etf.symbol.nunique() != count or set(etf.symbol) != new_symbols
+            or etf.groupby('symbol').date.max().ne(cutoff).any() or spy.date.max()!=cutoff):
+        raise RuntimeError(f'{count+1}-way latest-session check failed; retained previous snapshot')
+    meta = {'name':f'USERM {count} ETF + SPY benchmark EOD snapshot','schema':'USERM-ETF-SPY-v1',
         'source': SOURCE, 'source_path_type':'public network', 'generated_utc':datetime.now(timezone.utc).isoformat(),
         'adjustment':'Yahoo split-adjusted OHLC multiplied by (Adj Close / Close) normalized to most recent eligible session; dividends included; volume as reported',
-        'rrg_benchmark':'SPY','universe':'20 target ETFs; SPY benchmark only', 'eod_buffer_minutes':BUFFER,
-        'last_safe_nyse_session':cutoff,'published_last_complete_21_session':cutoff,
-        'etfs':{'rows':len(etf),'symbols_found':20,'symbols_requested':20,'invalid_rows':0,
+        'rrg_benchmark':'SPY','universe':f'{count} target ETFs; SPY benchmark only', 'eod_buffer_minutes':BUFFER,
+        'last_safe_nyse_session':cutoff,'published_last_complete_session':cutoff,
+        'etfs':{'rows':len(etf),'symbols_found':count,'symbols_requested':count,'invalid_rows':0,
             'partition_rows':{k:int(v) for k,v in etf.partition.value_counts().items()},
             'min_date':etf.date.min(),'max_date':cutoff,'latest_by_symbol':etf.groupby('symbol').date.max().to_dict()},
         'spy':{'symbol':'SPY.P','rows':len(spy),'invalid_rows':0,'min_date':spy.date.min(),'max_date':cutoff},
@@ -222,7 +235,7 @@ def refresh(data=DATA, now=None, fetch=download, force=False):
                 if (backup/name).exists(): os.replace(backup/name,data/name)
                 else: (data/name).unlink(missing_ok=True)
             raise
-    print(f'[SUCCESS] {cutoff}: {len(etf)} ETF + {len(spy)} SPY bars; all 21 valid')
+    print(f'[SUCCESS] {cutoff}: {len(etf)} ETF + {len(spy)} SPY bars; all {count+1} instruments valid')
     return True
 
 

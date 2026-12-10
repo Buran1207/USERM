@@ -1,0 +1,28 @@
+{
+  "version": "USERM-ETF29-20261210",
+  "etfs_new": [
+    "IBB",
+    "IHI",
+    "IHE",
+    "IHF",
+    "ARKG",
+    "ITB",
+    "XRT",
+    "PEJ",
+    "PBJ"
+  ],
+  "etf_total": 29,
+  "fixed_formula": "RRG SMA 10/30/9",
+  "data_supplier": "Yahoo Finance only",
+  "tests_offline": 8,
+  "files_sha256": {
+    "app.py": "f544d1d0a1d91d2817a5a4a7e972ed2c81f1dbc313c30328bc79b0db07ddb632",
+    "data/etfs.csv": "af0634fea84bc27f752c8727cb14da4e6b3c94e6dc3ced5c3919e1797783f0c1",
+    "data/etf_codes.csv": "3b2d49e7bf4c99e59c74f3e96365fa7a78ed0c803a29872b9fca34443ed2ed32",
+    "scripts/refresh_public.py": "cfee6c323b7b1fec0cadc8d1a8afd1252b5cb0e0375ffcc6b8c7f710a95226f0",
+    "userm/i18n.py": "8c77477d99fc511e572351021eaeaa41f3caed6e62950131d3dc0e1833a124a8",
+    ".github/workflows/update-public-eod.yml": "e8e0ccc97c534b87bf9c55427e6de256ff3d7500e75e1d171481cc815e11ba6a",
+    "tests/test_public_refresh.py": "7ceee5d2469fefbd94f7fa0cd7b6b8049cfa25eb3990f3d0ee33713ef1b7b049",
+    "tests/test_etf29_upgrade.py": "e4555247ce619d5b41ea039ed2278f45ba403f3c4459e90c7e0dfc4b0481c74f"
+  }
+}
