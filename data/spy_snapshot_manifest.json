@@ -3,12 +3,12 @@
   "ticker": "SPY",
   "source": "Yahoo Finance via yfinance",
   "adjustment": "Yahoo split-adjusted OHLC multiplied by (Adj Close / Close) normalized to most recent eligible session; dividends included; volume as reported",
-  "last_safe_session": "2026-12-21",
-  "generated_utc": "2026-12-22T02:04:15.089606+00:00",
+  "last_safe_session": "2026-12-22",
+  "generated_utc": "2026-12-23T00:22:08.609045+00:00",
   "symbol": "SPY.P",
-  "rows": 1752,
+  "rows": 1753,
   "invalid_rows": 0,
   "min_date": "2020-01-02",
-  "max_date": "2026-12-21",
-  "sha256": "10b098b9e1906398827b7d30b806cb054a363af8bdb77f9405cf43150161ed03"
+  "max_date": "2026-12-22",
+  "sha256": "bf237f12fc5f78242e098456c7b76f2ecc4c745ec818125652b96c2fbd313b0f"
 }
